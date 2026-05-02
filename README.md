@@ -1,7 +1,20 @@
 #  Mesa de Ayuda TI Universitaria
+Que ofrece soporte TI a estudiantes, docentes y personal administrativo. El área de mesa de ayuda atiende 
+solicitudes relacionadas con acceso a cuentas, uso de plataformas educativas, problemas de conectividad y 
+soporte general de sistemas.  
+
+
+--Datos disponibles o que se pueden obtener--
+    -Tickets históricos de soporte TI.  
+
+
+--Restricciones o requerimientos particulares--
+    -De momento, el sistema solo reconoce carreras si se escriben exactamente como están en la base de datos.  
+    -El modelo no tiene memoria larga ni adapta respuestas a cada usuario.  
+    -Si la carrera no existe, solo lista las disponibles, sin sugerencias avanzadas.  
+
 
 # Explicación para ejecutar este sistema
-
 1.- Clonar el repositorio en la terminal:
 ``bash
 git clone https://github.com/Potasio230/Evaluaci-n1_Ing._de_soluciones_con_inteligencia_artificial.git
@@ -28,9 +41,7 @@ pip install jupyter lab
 Finalmente se abrira una ventana en la que tenemos que elegir el ipykernel, se tendra que seleccionar el de Notebook python3 (ipyKernel) .
 
 # Explicación del código
-
 El sistema presenta un menú principal con opciones de soporte TI:
-
 -Acceso a cuentas
 -Conectividad de red
 -Plataformas educativas
@@ -47,15 +58,21 @@ Zero-shot > respuesta directa y breve.
 Few-shot > respuesta guiada con ejemplos.
 Chain-of-Thought > explicación paso a paso con recomendaciones finales.
 
--Implementación de base de datos local
+--Implementación de base de datos local--
 El sistema incluye una base de datos SQLite (duoc.db) con información de carreras y profesores. Si el usuario pregunta por profesores de una carrera:
-
-Si la carrera existe se muestran los profesores y la IA complementa la respuesta.
-Si la carrera no existe se informa y se listan las carreras disponibles.
+    -Si la carrera existe se muestran los profesores y la IA complementa la respuesta.
+    -Si la carrera no existe se informa y se listan las carreras disponibles.
 
 # Problemática
 La problemática que se busca resolver es facilitar las consultas de soporte TI y académicas para estudiantes y personal universitario.
 Con este sistema, los usuarios pueden acceder rápidamente a información de carreras, profesores y soporte técnico, optimizando procesos y mejorando la experiencia de atención gracias al ChatBOT.
+
+--Motivación para el uso de agentes de IA, LLMs y RAG--
+  Una arquitectura basada en agentes inteligentes permite interpretar el contexto de los tickets, recuperar información relevante de múltiples fuentes y generar respuestas automáticas claras. El uso de LLMs combinado con RAG asegura que las respuestas estén fundamentadas en datos internos y externos, reduciendo errores y mejorando la utilidad del sistema.  
+
+--Referencias o anexos relevantes--
+    --[GitHub Models Documentation](https://docs.github.com/en/github-models)
+    --[GitHub de la asignatura](https://github.com/davila7/Ingenier-a-de-Soluciones-con-Inteligencia-Artificial.git)
 
 
 
