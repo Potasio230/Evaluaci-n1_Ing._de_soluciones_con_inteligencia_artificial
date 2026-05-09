@@ -1,16 +1,19 @@
 #Imports y configuración de cliente OpenAI
 import os
+from difflib import get_close_matches
 from openai import OpenAI
 from dotenv import load_dotenv
 import sqlite3
+
 
 #Cargar variables de entorno desde .env
 load_dotenv()
 
 client = OpenAI(
-    base_url=os.getenv("GITHUB_BASE_URL"),
-    api_key=os.getenv("GITHUB_TOKEN")
+    base_url="https://models.inference.ai.azure.com",
+    api_key=os.getenv("GITHUB_TOKEN")    
 )
+
 
 #Base de datos
 def conectar_duoc():
@@ -26,6 +29,7 @@ def crear_tablas_duoc():
         sede TEXT NOT NULL
     )
     """)
+
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS profesores (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,26 +37,79 @@ def crear_tablas_duoc():
         carrera TEXT NOT NULL
     )
     """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS preguntas_frecuentes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pregunta TEXT NOT NULL,
+        respuesta TEXT NOT NULL
+    )
+    """)
     conn.commit()
     conn.close()
 
-def insertar_datos_ejemplo():
+#Poblado de tablas
+def insertar_datos():
     conn = conectar_duoc()
     cursor = conn.cursor()
-    
-    # Solo inserta si la tabla está vacía
+
     cursor.execute("SELECT COUNT(*) FROM carreras")
-    if cursor.fetchone()[0] == 0:
-        cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
-                       ("Ingeniería en Informática", "Sede Puerto Montt"))
-        cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
-                       ("Diseño Gráfico", "Sede San Carlos de Apoquindo"))
-        cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
-                       ("Juan Pérez", "Ingeniería en Informática"))
-        cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
-                       ("María González", "Diseño Gráfico"))
-        conn.commit()
-        print("Datos de ejemplo insertados.")
+    total = cursor.fetchone()[0]
+
+    if total > 0:   
+        conn.close()
+        return
+
+    #Carreras
+    cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
+                    ("Ingeniería en Informática", "Sede Puerto Montt"))
+    cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
+                    ("Diseño Gráfico", "Sede San Carlos de Apoquindo"))
+    cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
+                    ("Administración de Empresas", "Sede Concepción"))
+    cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
+                    ("Ingeniería Civil Industrial", "Sede Valparaíso"))
+    cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
+                    ("Medicina Veterinaria", "Sede La Florida"))
+    cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
+                    ("Psicología", "Sede Maipú"))
+    cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
+                    ("Ingeniería en Mecatrónica", "Sede San Joaquín"))
+    cursor.execute("INSERT INTO carreras (nombre, sede) VALUES (?, ?)", 
+                    ("Periodismo", "Sede Viña del Mar"))
+
+    # Profesores
+    cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
+                    ("Juan Pérez", "Ingeniería en Informática"))
+    cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
+                    ("María González", "Diseño Gráfico"))
+    cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
+                    ("Carlos Ramírez", "Administración de Empresas"))
+    cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
+                    ("Ana Torres", "Ingeniería Civil Industrial"))
+    cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
+                    ("Pedro Morales", "Medicina Veterinaria"))
+    cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
+                    ("Laura Fernández", "Psicología"))
+    cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
+                    ("Ricardo Soto", "Ingeniería en Mecatrónica"))
+    cursor.execute("INSERT INTO profesores (nombre, carrera) VALUES (?, ?)", 
+                    ("Claudia Herrera", "Periodismo"))
+    
+    #Preguntas frecuentes
+    cursor.execute("INSERT INTO preguntas_frecuentes (pregunta, respuesta) VALUES (?, ?)",
+                    ("¿Cómo recuperar mi contraseña institucional?",
+                     "Debes ingresar al portal DUOC y seleccionar la opción recuperar contraseña."))
+    cursor.execute("INSERT INTO preguntas_frecuentes (pregunta, respuesta) VALUES (?, ?)",
+                    ("¿Dónde puedo revisar mis notas?",
+                     "Puedes revisar tus notas en el portal académico del estudiante."))
+    cursor.execute("INSERT INTO preguntas_frecuentes (pregunta, respuesta) VALUES (?, ?)",
+                    ("¿Cómo contactar soporte TI?",
+                     "Puedes comunicarte mediante la mesa de ayuda institucional."))
+    cursor.execute("INSERT INTO preguntas_frecuentes (pregunta, respuesta) VALUES (?, ?)",
+                    ("¿Cómo descargar Microsoft Office gratis?",
+                     "Puedes descargar Office desde el portal institucional usando tu correo DUOC."))
+    conn.commit()
     conn.close()
 
 
@@ -60,14 +117,39 @@ def obtener_profesores_por_carrera(carrera):
     conn = conectar_duoc()
     cursor = conn.cursor()
     cursor.execute("SELECT nombre FROM profesores WHERE carrera = ?", (carrera,))
-    profesores = cursor.fetchall()
+    profesores = [p[0] for p in cursor.fetchall()]
     conn.close()
-    return [p[0] for p in profesores]
+    return profesores
 
-def consultar_duoc():
-    print("\n=== CONSULTAR BASE DE DATOS DUOC ===")
+#Buscar la carrera más similar de nuestra búsqueda
+def buscar_carrera_similar(nombre_ingresado):
+    conn = conectar_duoc()
+    cursor = conn.cursor()
+    cursor.execute("SELECT nombre FROM carreras")
+    carreras = [c[0] for c in cursor.fetchall()]
+    conn.close()
+
+    coincidencias = get_close_matches(
+        nombre_ingresado,
+        carreras,
+        n=1,
+        cutoff=0.4
+    )
+
+    if coincidencias:
+        return coincidencias[0], 1
+    
+    return None, 0
+
+# Mensaje de confirmación
+print("Importaciones y configuraciones realizadas correctamente.")
+
+def ayuda_estudiantil():
+    print("\n=== AYUDA ESTUDIANTIL ===")
     print("1. Ver carreras")
     print("2. Ver profesores por carrera")
+    print("3. Preguntas frecuentes")
+
     opcion = input("Elige una opción: ")
 
     if opcion == "1":
@@ -84,36 +166,53 @@ def consultar_duoc():
             print("No hay carreras registradas en la base de datos.")
 
     elif opcion == "2":
-        carrera = input("Ingresa el nombre de la carrera: ")
-        profesores = obtener_profesores_por_carrera(carrera)
-        if profesores:
-            print(f"\n Profesores de {carrera}: {', '.join(profesores)}")
+        carrera_ingresada = input("Ingresa el nombre de la carrera: ")
+        carrera_similar, score = buscar_carrera_similar(carrera_ingresada)
+
+        if score > 0.65:  # umbral de similitud
+            profesores = obtener_profesores_por_carrera(carrera_similar)
+            if profesores:
+                print(f"\n Detectamos que quisiste decir: {carrera_similar}")
+                print(f" Profesores de {carrera_similar}: {', '.join(profesores)}")
+                #Conectar con la IA para enriquecer respuesta
+                contexto = (
+                    f"Eres un asistente universitario. "
+                    f"La carrera detectada es {carrera_similar}. "
+                    f"Los profesores son: {', '.join(profesores)}."
+                )
+                #Descripción de la carrera
+                consultar_ti(
+                    f"Háblame brevemente sobre la carrera {carrera_similar}",
+                    contexto,
+                    "few-shot"
+                )
+            else:
+                print("No se encontraron profesores para esa carrera.")
         else:
-            print("No se encontraron profesores para esa carrera.")
+            print("No se encontró una carrera similar. Intenta de nuevo.")
+
+    elif opcion == "3":
+
+        conn = conectar_duoc()
+        cursor = conn.cursor()
+        cursor.execute("SELECT pregunta, respuesta FROM preguntas_frecuentes")
+        preguntas = cursor.fetchall()
+        conn.close()
+        print("\n=== PREGUNTAS FRECUENTES ===")
+        for i, p in enumerate(preguntas, 1):
+            print(f"{i}. {p[0]}")
+        seleccion = int(input("Selecciona una pregunta: "))
+
+        if 1 <= seleccion <= len(preguntas):
+            pregunta, respuesta = preguntas[seleccion - 1]
+            print(f"\nPregunta: {pregunta}")
+            print(f"Respuesta: {respuesta}")
+
     else:
         print("Opción inválida.")
 
-
-
-# Mensaje de confirmación
-print("Importaciones y configuraciones realizadas correctamente.")
-
 #Función general de la IA con diferentes tipos de respuesta (zero-shot, few-shot, chain-of-thought)
 def consultar_ti(pregunta, contexto, tipo="zero-shot"):
-    if "profesores" in pregunta.lower():
-        if "informática" in pregunta.lower():
-            carrera = "Ingeniería en Informática"
-        elif "diseño gráfico" in pregunta.lower():
-            carrera = "Diseño Gráfico"
-        else:
-            carrera = None
-
-        if carrera:
-            profesores = obtener_profesores_por_carrera(carrera)
-            if profesores:
-                print(f"\nProfesores de {carrera}: {', '.join(profesores)}\n")
-                return
-
     try:
         #Zero-shot (respuesta directa sin ejemplos)
         if tipo == "zero-shot":
@@ -157,6 +256,7 @@ def consultar_ti(pregunta, contexto, tipo="zero-shot"):
                 {"role": "user", "content": pregunta}
             ]
 
+        #config IA
         response = client.chat.completions.create(
             model="gpt-4o",
             messages=messages,
@@ -171,7 +271,7 @@ def consultar_ti(pregunta, contexto, tipo="zero-shot"):
         print("Error:", e)
 
 
-#Elección de tipo de respuesta para la IA
+#Elección de tipo de respuesta para la IA en caso de error
 def elegir_tipo_respuesta():
     print("\nTipo de respuesta:")
     print("1. Zero-shot")
@@ -187,32 +287,6 @@ def elegir_tipo_respuesta():
     }
 
     return tipo_map.get(tipo_op, "zero-shot")
-
-
-#Funciones para cada categoría de problemas TI
-def acceso_cuentas():
-    print("\nACCESO A CUENTAS")
-    pregunta = input("Describe tu problema: ")
-    tipo = elegir_tipo_respuesta()
-    contexto = "Eres un asistente de mesa de ayuda TI universitario experto en problemas de acceso a cuentas"
-    consultar_ti(pregunta, contexto, tipo)
-
-
-def conectividad_red():
-    print("\nCONECTIVIDAD DE RED")
-    pregunta = input("Describe tu problema: ")
-    tipo = elegir_tipo_respuesta()
-    contexto = "Eres un asistente de mesa de ayuda TI universitario experto en problemas de conectividad"
-    consultar_ti(pregunta, contexto, tipo)
-
-
-def plataformas_educativas():
-    print("\nPLATAFORMAS EDUCATIVAS")
-    pregunta = input("Describe tu problema: ")
-    tipo = elegir_tipo_respuesta()
-    contexto = "Eres un asistente de mesa de ayuda TI universitario experto en plataformas educativas como Moodle"
-    consultar_ti(pregunta, contexto, tipo)
-
 
 class WindowChatMessageHistory:
     def __init__(self, k: int = 5):
@@ -231,12 +305,9 @@ class WindowChatMessageHistory:
 
 
 #Chat general 
-def chat_general():
-    print("\nChat general (escribe 'salir')\n")
+def chat_general(history):
+    print("\nEstas en el chat general, para salir escribe 'salir'\n")
     tipo = elegir_tipo_respuesta()
-
-    history = WindowChatMessageHistory(k=5) 
-    history.add_message("system", "Eres un asistente de mesa de ayuda TI universitario.")
 
     while True:
         user_input = input("Escribe tu mensaje: ")
@@ -247,6 +318,72 @@ def chat_general():
         history.add_message("user", user_input)
 
         try:
+            pregunta = user_input.lower()
+
+            #Cantidad de carreras
+            if "cuantas carreras" in pregunta:
+
+                conn = conectar_duoc()
+                cursor = conn.cursor()
+                cursor.execute("SELECT COUNT(*) FROM carreras")
+                total = cursor.fetchone()[0]
+                conn.close()
+                respuesta = f"Actualmente hay {total} carreras registradas en la base de datos."
+                print("Asistente:", respuesta, "\n")
+                history.add_message("assistant", respuesta)
+                continue
+
+            if "cuantos profesores" in pregunta:
+
+                conn = conectar_duoc()
+                cursor = conn.cursor()
+                cursor.execute("SELECT COUNT(*) FROM profesores")
+                total = cursor.fetchone()[0]
+                conn.close()
+                respuesta = f"Actualmente hay {total} profesores registrados."
+                print("Asistente:", respuesta, "\n")
+                history.add_message("assistant", respuesta)
+                continue
+
+            if tipo == "zero-shot":
+                history._messages[0] = {
+                    "role": "system",
+                    "content":
+                    "Eres un asistente de mesa de ayuda TI universitaria. "
+                    "Solo puedes responder preguntas relacionadas con: "
+                    "tecnología, informática, programación, redes, soporte técnico, "
+                    "carreras universitarias, estudios y temas académicos. "
+                    "Si el usuario pregunta algo fuera de esos temas, "
+                    "responde amablemente que solo puedes ayudar con consultas académicas y TI."
+                }
+
+            elif tipo == "few-shot":
+                history._messages[0] = {
+                    "role": "system",
+                    "content":
+                    "Eres un asistente de mesa de ayuda TI universitaria.\n"
+                    "Solo respondes temas académicos y tecnológicos.\n\n"
+                    "Ejemplo:\n"
+                    "Usuario: Mi internet no funciona\n"
+                    "Asistente: Reinicia el router y verifica la conexión.\n\n"
+                    "Ejemplo:\n"
+                    "Usuario: Cuál es tu comida favorita\n"
+                    "Asistente: Solo puedo ayudar con consultas académicas y TI."
+                }
+
+            elif tipo == "chain-of-thought":
+                history._messages[0] = {
+                    "role": "system",
+                    "content":
+                    "Eres un asistente de mesa de ayuda TI universitaria.\n"
+                    "Solo respondes preguntas académicas y tecnológicas.\n"
+                    "Si la pregunta no pertenece a esos temas, indícalo amablemente.\n\n"
+                    "Responde siguiendo este formato:\n"
+                    "1. Explicación breve\n"
+                    "2. Pasos a seguir\n"
+                    "3. Recomendación final"
+                }
+            
             response = client.chat.completions.create(
                 model="gpt-4o",
                 messages=history.messages, 
@@ -268,8 +405,17 @@ def ver_historial(history):
     if not history._messages:
         print("No hay mensajes guardados todavía.")
     else:
-        for i, msg in enumerate(history._messages, 1):
-            print(f"{i}. {msg['role']}: {msg['content']}")
+
+        contador = 1
+        for msg in history._messages:
+
+            if msg["role"] == "user":
+                texto = msg["content"]
+
+                if len(texto) > 40:
+                    texto = texto[:40] + "..."
+                print(f"{contador}. {texto}")
+                contador += 1
 
 
 
@@ -281,39 +427,29 @@ def menu():
 
     while True:
         print("\n====== MESA DE AYUDA TI UNIVERSITARIA ======")
-        print("1. Acceso a cuentas")
-        print("2. Conectividad de red")
-        print("3. Plataformas educativas")
-        print("4. Chat General")
-        print("5. Ver historial")
-        print("6. Consultas Universitarias")
-        print("7. Salir")
+        print("1. Ayuda Estudiantil")
+        print("2. Chat General")
+        print("3. Ver historial")
+        print("4. Salir")
 
         opcion = input("Selecciona una opción: ")
 
         if opcion == "1":
-            acceso_cuentas()
+            ayuda_estudiantil()
         elif opcion == "2":
-            conectividad_red()
+            chat_general(history)
         elif opcion == "3":
-            plataformas_educativas()
-        elif opcion == "4":
-            chat_general()
-        elif opcion == "5":
             ver_historial(history)
-        elif opcion == "6":
-            consultar_duoc()
-        elif opcion == "7":
+        elif opcion == "4":
             print("Saliendo...")
             break
         else:
             print("Opción inválida")
 
-
-
-
+#Inicialización
 crear_tablas_duoc()
-insertar_datos_ejemplo()
+insertar_datos()
 print("Sistema iniciado correctamente.") 
 menu()
+
 
