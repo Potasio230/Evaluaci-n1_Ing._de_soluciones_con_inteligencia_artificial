@@ -1,6 +1,6 @@
 #Imports y configuración de cliente OpenAI
 import os
-from difflib import get_close_matches
+from difflib import get_close_matches #nuevo import
 from openai import OpenAI
 from dotenv import load_dotenv
 import sqlite3
@@ -53,6 +53,7 @@ def insertar_datos():
     conn = conectar_duoc()
     cursor = conn.cursor()
 
+    #Verificar si existen datos en las tablas
     cursor.execute("SELECT COUNT(*) FROM carreras")
     total = cursor.fetchone()[0]
 
@@ -120,6 +121,7 @@ def obtener_profesores_por_carrera(carrera):
     profesores = [p[0] for p in cursor.fetchall()]
     conn.close()
     return profesores
+
 
 #Buscar la carrera más similar de nuestra búsqueda
 def buscar_carrera_similar(nombre_ingresado):
@@ -412,7 +414,7 @@ def ver_historial(history):
             if msg["role"] == "user":
                 texto = msg["content"]
 
-                if len(texto) > 40:
+                if len(texto) > 40: #truncado 
                     texto = texto[:40] + "..."
                 print(f"{contador}. {texto}")
                 contador += 1

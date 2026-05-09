@@ -7,11 +7,8 @@ soporte general de sistemas.
 --Datos disponibles o que se pueden obtener--
     -Tickets históricos de soporte TI.  
 
-
 --Restricciones o requerimientos particulares--
-    -De momento, el sistema solo reconoce carreras si se escriben exactamente como están en la base de datos.  
     -El modelo no tiene memoria larga ni adapta respuestas a cada usuario.  
-    -Si la carrera no existe, solo lista las disponibles, sin sugerencias avanzadas.  
 
 
 # Explicación para ejecutar este sistema
@@ -42,16 +39,12 @@ Finalmente se abrira una ventana en la que tenemos que elegir el ipykernel, se t
 
 # Explicación del código
 El sistema presenta un menú principal con opciones de soporte TI:
--Acceso a cuentas
--Conectividad de red
--Plataformas educativas
+-Ayuda estudiantil
 -Chat general
 -Ver historial
--Consultas universitarias
 -Salir
 
 Cada opción da un contexto específico a la IA para responder de forma adecuada.
-El chat general mantiene una memoria de ventana de 5 turnos para conservar coherencia en la conversación.
 
 El usuario puede elegir entre 3 estilos de respuesta de la IA:
 Zero-shot > respuesta directa y breve.
